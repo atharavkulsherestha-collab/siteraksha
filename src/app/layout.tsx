@@ -39,6 +39,9 @@ export const metadata: Metadata = {
     description:
       "Automated weekly AI website audits and simple PDF health reports for Indian business owners.",
   },
+  verification: {
+    google: "SvLjnXQEoESgyrK5GwomlQ2cFoG7XNLtjd6d6S7n-zs",
+  },
 };
 
 const themeInitScript = `(function(){try{var t=localStorage.getItem('siteraksha_theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
