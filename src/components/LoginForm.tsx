@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { getClientPublicOrigin } from "@/lib/supabase/config";
 import { SiteRakshaLogo } from "@/components/Navbar";
 
 type AuthMode = "signin" | "signup" | "otp";
@@ -31,7 +32,7 @@ export function LoginForm() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+      const redirectTo = `${getClientPublicOrigin()}/auth/callback?next=${encodeURIComponent(
         safeNext
       )}`;
       const { error } = await supabase.auth.signInWithOAuth({
@@ -83,7 +84,7 @@ export function LoginForm() {
           email: trimmedEmail,
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+            emailRedirectTo: `${getClientPublicOrigin()}/auth/callback?next=${encodeURIComponent(
               safeNext
             )}`,
           },
@@ -105,7 +106,7 @@ export function LoginForm() {
           const { error } = await supabase.auth.signInWithOtp({
             email: trimmedEmail,
             options: {
-              emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+              emailRedirectTo: `${getClientPublicOrigin()}/auth/callback?next=${encodeURIComponent(
                 safeNext
               )}`,
             },

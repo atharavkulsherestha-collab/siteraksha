@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseEnv } from "./config";
+import { getPublicOrigin, getSupabaseEnv } from "./config";
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -40,9 +40,10 @@ export async function updateSession(request: NextRequest) {
     data: { session },
   } = await supabase.auth.getSession();
 
+  const publicOrigin = getPublicOrigin(request);
+
   if (!session && isProtected) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    const loginUrl = new URL("/login", publicOrigin);
     loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(loginUrl);
   }
@@ -50,7 +51,7 @@ export async function updateSession(request: NextRequest) {
   if (session && isLogin) {
     const nextParam = request.nextUrl.searchParams.get("next");
     const target = nextParam && nextParam.startsWith("/") ? nextParam : "/dashboard";
-    return NextResponse.redirect(new URL(target, request.url));
+    return NextResponse.redirect(new URL(target, publicOrigin));
   }
 
   return supabaseResponse;
