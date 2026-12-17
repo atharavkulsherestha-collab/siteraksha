@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { GlassOrbButton } from "@/components/GlassOrbButton";
 
 export function SiteRakshaLogo() {
   return (
@@ -152,13 +153,13 @@ export function Navbar() {
               >
                 Sign In
               </Link>
-              <button
+              <GlassOrbButton
                 type="button"
                 onClick={handleStartFreeScan}
-                className="inline-flex items-center justify-center rounded-lg bg-[#059669] px-4 py-2 text-sm font-semibold text-[#FFFFFF] shadow-xs transition-all duration-150 hover:bg-[#065F46] cursor-pointer"
+                className="px-4 py-1.5 text-xs"
               >
                 Start Free Scan
-              </button>
+              </GlassOrbButton>
             </>
           )}
         </div>
@@ -234,13 +235,13 @@ export function Navbar() {
                 >
                   Sign In
                 </Link>
-                <button
+                <GlassOrbButton
                   type="button"
                   onClick={handleStartFreeScan}
-                  className="w-full rounded-lg bg-[#059669] px-4 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#065F46] cursor-pointer"
+                  className="w-full justify-between"
                 >
                   Start Free Scan
-                </button>
+                </GlassOrbButton>
               </div>
             )}
           </nav>

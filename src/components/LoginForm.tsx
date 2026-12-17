@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { getClientPublicOrigin } from "@/lib/supabase/config";
 import { SiteRakshaLogo } from "@/components/Navbar";
+import { GlassOrbButton } from "@/components/GlassOrbButton";
 
 type AuthMode = "signin" | "signup" | "otp";
 
@@ -314,10 +315,10 @@ export function LoginForm() {
           </p>
         )}
 
-        <button
+        <GlassOrbButton
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-[#15803D] px-4 py-3 text-sm font-semibold text-[#FDFCFB] transition-colors hover:bg-[#166534] disabled:opacity-60 cursor-pointer"
+          className="w-full justify-between"
         >
           {loading
             ? "Please wait..."
@@ -328,7 +329,7 @@ export function LoginForm() {
             : otpSent
             ? "Verify OTP & Continue"
             : "Send Login Code"}
-        </button>
+        </GlassOrbButton>
       </form>
 
       <p className="mt-6 text-center text-xs text-[#71717A]">

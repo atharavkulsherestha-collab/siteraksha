@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { UpgradeModal } from "@/components/UpgradeModal";
 import { SpotlightCard } from "@/components/SpotlightCard";
+import { GlassOrbButton } from "@/components/GlassOrbButton";
 
 function CheckIcon() {
   return (
@@ -181,13 +182,13 @@ export function PricingSection() {
               </ul>
             </div>
 
-            <button
+            <GlassOrbButton
               type="button"
               onClick={handleUpgradeClick}
-              className="mt-8 w-full rounded-xl bg-[#059669] px-5 py-3 text-sm font-semibold text-[#FFFFFF] shadow-xs transition-all duration-150 hover:bg-[#065F46] cursor-pointer"
+              className="mt-8 w-full justify-between"
             >
               Upgrade to Weekly Shield (₹149 for 2 months, then ₹299/mo)
-            </button>
+            </GlassOrbButton>
           </SpotlightCard>
 
           {/* Tier 3: Bug Fix Pack (Coming Soon) */}

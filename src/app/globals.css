@@ -14,16 +14,16 @@
 }
 
 .dark {
-  --bg-page: #09090B;
-  --bg-surface: #111113;
-  --bg-subtle: #18181B;
+  --bg-page: #050609;
+  --bg-surface: #0B0D13;
+  --bg-subtle: #12151E;
   --text-primary: #FAFAFA;
   --text-secondary: #A1A1AA;
   --text-muted: #71717A;
-  --border-hairline: rgba(255, 255, 255, 0.08);
-  --dot-color: rgba(255, 255, 255, 0.12);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.5), 0 14px 32px rgba(0, 0, 0, 0.45);
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --dot-color: rgba(255, 255, 255, 0.1);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.6), 0 20px 44px rgba(0, 0, 0, 0.55);
 }
 
 @theme inline {
@@ -84,9 +84,9 @@ h4,
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   box-shadow: var(--shadow-card);
-  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 250ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .surface-card-hover:hover {
@@ -113,6 +113,106 @@ h4,
   transform-origin: center;
 }
 
+@keyframes aurora-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(-50%, 10px, 0) scale(1.06);
+  }
+}
+
+.aurora-mesh {
+  animation: aurora-breathe 9s ease-in-out infinite;
+}
+
+@keyframes dust-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(12px, -18px, 0);
+    opacity: 0.65;
+  }
+}
+
+.cyber-dust {
+  animation: dust-drift 11s ease-in-out infinite;
+}
+
+@keyframes orb-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.liquid-orb-wave {
+  animation: orb-spin 5s linear infinite;
+}
+
+.group:hover .liquid-orb-wave {
+  animation-duration: 2s;
+}
+
+@keyframes scan-beam-move {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.scan-beam {
+  animation: scan-beam-move 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes wireframe-shimmer {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.wireframe-wave {
+  animation: wireframe-shimmer 7s ease-in-out infinite;
+}
+
+/* 3D Isometric Perspective Card Wall */
+.perspective-wall-wrap {
+  perspective: 1200px;
+}
+
+.perspective-card-wall {
+  transform: rotateX(14deg) rotateY(-10deg) rotateZ(2deg);
+  transform-style: preserve-3d;
+  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.perspective-wall-wrap:hover .perspective-card-wall {
+  transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.02);
+}
+
+@media (max-width: 767px) {
+  .perspective-card-wall {
+    transform: none;
+  }
+  .perspective-wall-wrap:hover .perspective-card-wall {
+    transform: none;
+  }
+}
+
 @keyframes fade-up-enter {
   from {
     opacity: 0;
@@ -126,4 +226,19 @@ h4,
 
 .animate-fade-up {
   animation: fade-up-enter 350ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-mesh,
+  .cyber-dust,
+  .radar-sweep,
+  .liquid-orb-wave,
+  .scan-beam,
+  .wireframe-wave {
+    animation: none !important;
+  }
+  .perspective-card-wall {
+    transform: none !important;
+    transition: none !important;
+  }
 }

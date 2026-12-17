@@ -8,6 +8,8 @@ import { downloadAuditPdf } from "@/lib/audit/pdfReport";
 import { createClient } from "@/lib/supabase/client";
 import { ScoreGauge } from "@/components/ScoreGauge";
 import { SeverityPill } from "@/components/SeverityPill";
+import { GlassOrbButton } from "@/components/GlassOrbButton";
+import { SpotlightCard } from "@/components/SpotlightCard";
 
 type ReportTab = "critical" | "speed" | "security";
 
@@ -255,12 +257,12 @@ export function HeroAndSampleReport() {
         </div>
 
         <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
-          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-4 py-1.5 font-mono text-[11px] font-semibold tracking-wide text-primary shadow-xs">
-            <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden="true" />
-            <span>Automated Website Watchdog</span>
+          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-surface/90 px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-primary shadow-[0_0_24px_rgba(16,185,129,0.18)] backdrop-blur-md">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981] shadow-[0_0_10px_#10B981]" aria-hidden="true" />
+            <span>AUTOMATED WEBSITE WATCHDOG</span>
           </div>
 
-          <h1 className="font-heading text-4xl font-bold tracking-[-0.03em] text-primary sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
+          <h1 className="bg-gradient-to-b from-primary via-primary to-secondary bg-clip-text font-heading text-4xl font-bold tracking-[-0.03em] text-transparent sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
             Catch Website Hacks, 404 Errors &amp; Speed Drops Before Your Customers Do.
           </h1>
 
@@ -274,8 +276,9 @@ export function HeroAndSampleReport() {
             <form
               onSubmit={handleAuditSubmit}
               noValidate
-              className="surface-card flex flex-col gap-2 rounded-2xl p-2 transition-all duration-150 focus-within:border-[#059669] focus-within:ring-4 focus-within:ring-[#059669]/15 sm:flex-row sm:items-center"
+              className="surface-card relative flex flex-col gap-2 overflow-hidden rounded-2xl p-2 transition-all duration-150 focus-within:border-[#059669] focus-within:ring-4 focus-within:ring-[#059669]/15 sm:flex-row sm:items-center"
             >
+              <span className="scan-beam" aria-hidden="true" />
               <div className="flex flex-1 items-center gap-3 px-3">
                 <svg
                   width="18"
@@ -312,24 +315,13 @@ export function HeroAndSampleReport() {
                   Enter ↵
                 </kbd>
               </div>
-              <button
+              <GlassOrbButton
                 type="submit"
                 disabled={isScanning}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#059669] px-6 py-3 text-sm font-semibold text-[#FFFFFF] shadow-xs transition-all duration-150 hover:bg-[#065F46] disabled:cursor-not-allowed disabled:opacity-70 cursor-pointer"
+                className="shrink-0"
               >
-                <span>{isScanning ? "Scanning..." : "Run Free Audit"}</span>
-                {!isScanning && (
-                  <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true">
-                    <path
-                      d="M3 7.5H12M12 7.5L8.25 3.75M12 7.5L8.25 11.25"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </button>
+                {isScanning ? "Scanning..." : "Run Free Audit"}
+              </GlassOrbButton>
             </form>
 
             {errorMsg && (
@@ -367,6 +359,68 @@ export function HeroAndSampleReport() {
             <p className="mt-3.5 text-xs font-medium text-secondary">
               Includes 2 free website audits. No credit card required.
             </p>
+
+            {/* 3D Isometric Tilted Perspective Card Wall */}
+            <div className="perspective-wall-wrap mx-auto mt-10 max-w-4xl">
+              <div className="perspective-card-wall grid grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+                <SpotlightCard className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-secondary">
+                      Mobile Speed
+                    </span>
+                    <SeverityPill level="PASSED" label="92/100" />
+                  </div>
+                  <div className="mt-3 flex items-center justify-center">
+                    <ScoreGauge score={92} label="Lighthouse" size={68} />
+                  </div>
+                </SpotlightCard>
+
+                <SpotlightCard className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-secondary">
+                      404 Link Radar
+                    </span>
+                    <SeverityPill level="PASSED" label="0 BROKEN" />
+                  </div>
+                  <p className="mt-4 font-heading text-lg font-bold text-primary">
+                    15 / 15 URLs OK
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-secondary">
+                    HTTP 200 verified across nav &amp; footer
+                  </p>
+                </SpotlightCard>
+
+                <SpotlightCard className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-secondary">
+                      Malware Shield
+                    </span>
+                    <SeverityPill level="PASSED" label="CLEAN" />
+                  </div>
+                  <p className="mt-4 font-heading text-lg font-bold text-primary">
+                    Zero SEO Spam
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-secondary">
+                    Sitemap &amp; sub-pages clear
+                  </p>
+                </SpotlightCard>
+
+                <SpotlightCard className="p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-secondary">
+                      Weekly Report
+                    </span>
+                    <SeverityPill level="PASSED" label="MON 9 AM" />
+                  </div>
+                  <p className="mt-4 font-heading text-lg font-bold text-primary">
+                    PDF + Screenshots
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-secondary">
+                    Delivered to your Gmail
+                  </p>
+                </SpotlightCard>
+              </div>
+            </div>
 
             {/* Interactive Live Telemetry Preview Widget */}
             <div className="surface-card mx-auto mt-8 max-w-xl rounded-2xl p-4 text-left animate-fade-up">

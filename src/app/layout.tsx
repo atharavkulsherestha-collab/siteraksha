@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { CookieConsentBanner } from "@/components/CookieConsentBanner";
+import { CinematicBackdrop } from "@/components/CinematicBackdrop";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -44,7 +45,7 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitScript = `(function(){try{var t=localStorage.getItem('siteraksha_theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+const themeInitScript = `(function(){try{var t=localStorage.getItem('siteraksha_theme');if(t!=='light'){document.documentElement.classList.add('dark');}}catch(e){document.documentElement.classList.add('dark');}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -56,8 +57,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-full flex flex-col bg-page text-primary font-sans selection:bg-[#059669]/20 selection:text-primary">
-        {children}
+      <body className="relative min-h-full flex flex-col bg-page text-primary font-sans selection:bg-[#059669]/25 selection:text-primary">
+        <CinematicBackdrop />
+        <div className="relative z-10 flex min-h-full flex-1 flex-col">{children}</div>
         <CookieConsentBanner />
       </body>
     </html>
