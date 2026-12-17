@@ -223,24 +223,25 @@ export function HeroAndSampleReport() {
   return (
     <>
       {/* Hero Section with Vercel/Linear Hairline Dot-Matrix Backdrop */}
-      <section className="relative overflow-hidden border-b border-hairline bg-page py-20 sm:py-28">
+      <section className="relative overflow-hidden border-b border-hairline bg-transparent py-20 sm:py-28">
         <div
-          className="hero-dot-grid pointer-events-none absolute inset-0 opacity-75"
+          className="hero-dot-grid pointer-events-none absolute inset-0 opacity-60 dark:opacity-35"
           aria-hidden="true"
         />
+        {/* Sweeping Emerald Scanline Pulse */}
         <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_25%,var(--bg-page)_85%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#10B981]/60 to-transparent opacity-70 animate-pulse"
           aria-hidden="true"
         />
-        {/* Subtle Animated SVG Radar & Shield Concentric Rings */}
+        {/* Animated Rotating Concentric Cyber-Shield Radar Ring */}
         <div
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-35 dark:opacity-25"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-50 dark:opacity-45"
           aria-hidden="true"
         >
-          <svg width="680" height="680" viewBox="0 0 680 680" fill="none">
-            <circle cx="340" cy="340" r="150" stroke="currentColor" strokeWidth="1" className="text-[#D4D4D8] dark:text-[#27272A]" />
-            <circle cx="340" cy="340" r="240" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" className="text-[#D4D4D8] dark:text-[#27272A]" />
-            <circle cx="340" cy="340" r="330" stroke="currentColor" strokeWidth="1" className="text-[#E4E4E7] dark:text-[#18181B]" />
+          <svg width="720" height="720" viewBox="0 0 680 680" fill="none">
+            <circle cx="340" cy="340" r="150" stroke="currentColor" strokeWidth="1" className="text-[#D4D4D8] dark:text-[#10B981]/25" />
+            <circle cx="340" cy="340" r="240" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" className="text-[#D4D4D8] dark:text-[#06B6D4]/25" />
+            <circle cx="340" cy="340" r="330" stroke="currentColor" strokeWidth="1" className="text-[#E4E4E7] dark:text-[#10B981]/15" />
             <g className="radar-sweep">
               <path
                 d="M340 340L340 10A330 330 0 0 1 573 107Z"
@@ -249,8 +250,8 @@ export function HeroAndSampleReport() {
             </g>
             <defs>
               <linearGradient id="radarGradient" x1="340" y1="10" x2="540" y2="240" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#059669" stopOpacity="0.18" />
-                <stop offset="1" stopColor="#059669" stopOpacity="0" />
+                <stop stopColor="#10B981" stopOpacity="0.32" />
+                <stop offset="1" stopColor="#06B6D4" stopOpacity="0" />
               </linearGradient>
             </defs>
           </svg>
