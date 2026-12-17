@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ensureUserProfile } from "@/lib/supabase/profile";
 import { validateAndNormalizeUrl } from "@/lib/audit/validateUrl";
 import { getAdminAlertEmail, createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,6 +18,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Please sign in first to activate Weekly Shield." },
         { status: 401 }
+      );
+    }
+
+    const rl = checkRateLimit(`upgrade:${user.id}`, 5, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many upgrade requests. Please wait a minute." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
       );
     }
 

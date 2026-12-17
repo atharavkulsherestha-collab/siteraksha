@@ -5,15 +5,16 @@ import { crawlSiteWithPlaywright } from "@/lib/audit/crawlSite";
 import { fetchPageSpeedInsights } from "@/lib/audit/pageSpeed";
 import { generateAiAuditSummary } from "@/lib/audit/geminiSummary";
 import { sendWeeklyAuditEmail } from "@/lib/email/sendAuditEmail";
+import { timingSafeSecretMatch } from "@/lib/unsubscribeToken";
 import type { AuditResponse } from "@/types/audit";
 
 export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET?.trim();
-  const authHeader = req.headers.get("authorization");
+  const cronSecret = process.env.CRON_SECRET?.trim() || "";
+  const authHeader = req.headers.get("authorization") || "";
 
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || !timingSafeSecretMatch(authHeader, `Bearer ${cronSecret}`)) {
     return NextResponse.json({ error: "Unauthorized cron invocation." }, { status: 401 });
   }
 

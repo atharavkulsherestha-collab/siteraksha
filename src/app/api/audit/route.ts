@@ -5,6 +5,7 @@ import { validateAndNormalizeUrl } from "@/lib/audit/validateUrl";
 import { crawlSiteWithPlaywright } from "@/lib/audit/crawlSite";
 import { fetchPageSpeedInsights } from "@/lib/audit/pageSpeed";
 import { generateAiAuditSummary } from "@/lib/audit/geminiSummary";
+import { checkRateLimit } from "@/lib/rateLimit";
 import type { AuditResponse } from "@/types/audit";
 
 export const maxDuration = 60;
@@ -21,6 +22,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Authentication required. Please sign in to run a website audit." },
         { status: 401 }
+      );
+    }
+
+    const rl = checkRateLimit(`audit:${user.id}`, 6, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many audit requests. Please wait a minute before scanning again." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
       );
     }
 

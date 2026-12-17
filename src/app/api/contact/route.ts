@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient, getAdminAlertEmail } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers);
+    const rl = checkRateLimit(`contact:${ip}`, 5, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many submissions. Please wait a minute and try again." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+      );
+    }
+
     const body = (await req.json().catch(() => null)) as {
       name?: unknown;
       email?: unknown;
@@ -13,7 +23,13 @@ export async function POST(req: NextRequest) {
       severity?: unknown;
       message?: unknown;
       consent?: unknown;
+      website_hp?: unknown;
     } | null;
+
+    // Honeypot bot trap
+    if (typeof body?.website_hp === "string" && body.website_hp.trim().length > 0) {
+      return NextResponse.json({ ok: true }, { status: 200 });
+    }
 
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";

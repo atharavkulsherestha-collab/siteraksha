@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { getSupabaseEnv } from "@/lib/supabase/config";
+import { verifyUnsubscribeToken } from "@/lib/unsubscribeToken";
 
 export async function GET(req: NextRequest) {
   const email = req.nextUrl.searchParams.get("email")?.trim().toLowerCase();
+  const token = req.nextUrl.searchParams.get("token")?.trim() || "";
 
-  if (!email || !email.includes("@")) {
+  if (!email || !email.includes("@") || !token || !verifyUnsubscribeToken(email, token)) {
     return new NextResponse(
-      `<!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;padding:40px;background:#FAFAFA;color:#09090B;"><h1>Invalid Unsubscribe Link</h1><p>No valid email address was provided.</p></body></html>`,
+      `<!DOCTYPE html><html lang="en"><body style="font-family:sans-serif;padding:40px;background:#FAFAFA;color:#09090B;"><h1>Invalid Unsubscribe Link</h1><p>This unsubscribe link is invalid or has expired.</p></body></html>`,
       { status: 400, headers: { "Content-Type": "text/html; charset=utf-8" } }
     );
   }
