@@ -1,9 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient, requireAdminApiAuth } from "@/lib/supabase/admin";
+import {
+  consumeTokenBucket,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 
 const ALLOWED_STATUSES = new Set(["New", "In Review", "Resolved", "new", "resolved"]);
 
 export async function PATCH(req: NextRequest) {
+  const ip = getClientIp(req.headers);
+  const rl = consumeTokenBucket({
+    key: `admin:inquiries:${ip}`,
+    capacity: 15,
+    refillTokensPerSecond: 1,
+  });
+  if (!rl.allowed) {
+    return rateLimitExceededResponse(rl.retryAfterSeconds);
+  }
+
   const auth = await requireAdminApiAuth();
   if (!auth.ok) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });

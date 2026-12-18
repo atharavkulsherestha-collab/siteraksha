@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient, getAdminAlertEmail } from "@/lib/supabase/admin";
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import {
+  consumeTokenBucket,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req.headers);
-    const rl = checkRateLimit(`contact:${ip}`, 5, 60_000);
+    const rl = consumeTokenBucket({
+      key: `contact:${ip}`,
+      capacity: 3,
+      refillTokensPerSecond: 1 / 30,
+    });
     if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many submissions. Please wait a minute and try again." },
-        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-      );
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
     }
 
     const body = (await req.json().catch(() => null)) as {

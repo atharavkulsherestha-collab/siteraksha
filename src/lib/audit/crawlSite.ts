@@ -248,14 +248,15 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
         userAgent:
           "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
       });
-      await mobileContext.route("**/*", (route) => {
-        if (BLOCKED_RESOURCE_TYPES.has(route.request().resourceType())) {
-          return route.abort();
-        }
-        return route.continue();
-      });
+      try {
+        await mobileContext.route("**/*", (route) => {
+          if (BLOCKED_RESOURCE_TYPES.has(route.request().resourceType())) {
+            return route.abort();
+          }
+          return route.continue();
+        });
 
-      const mobilePage = await mobileContext.newPage();
+        const mobilePage = await mobileContext.newPage();
       mobilePage.on("console", (msg) => {
         if (msg.type() === "error" && consoleErrors.length < 10) {
           consoleErrors.push(msg.text().slice(0, 180));
@@ -390,8 +391,10 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
         ? `data:image/jpeg;base64,${mobileScreenshotBuffer.toString("base64")}`
         : undefined;
 
-      await mobileContext.close();
       return { httpStatus, loadTimeMs, mobileMetrics, mobileScreenshot };
+      } finally {
+        await mobileContext.close().catch(() => {});
+      }
     };
 
     const runDesktopCheck = async () => {
@@ -400,32 +403,35 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
         userAgent:
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       });
-      await desktopContext.route("**/*", (route) => {
-        if (BLOCKED_RESOURCE_TYPES.has(route.request().resourceType())) {
-          return route.abort();
-        }
-        return route.continue();
-      });
+      try {
+        await desktopContext.route("**/*", (route) => {
+          if (BLOCKED_RESOURCE_TYPES.has(route.request().resourceType())) {
+            return route.abort();
+          }
+          return route.continue();
+        });
 
-      const desktopPage = await desktopContext.newPage();
-      await navigateWithFallback(desktopPage, normalizedUrl);
-      const overflow = await desktopPage
-        .evaluate(
-          () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-        )
-        .catch(() => false);
-      const desktopScreenshotBuffer = await desktopPage
-        .screenshot({
-          type: "jpeg",
-          quality: 55,
-          fullPage: false,
-        })
-        .catch(() => null);
-      const desktopScreenshot = desktopScreenshotBuffer
-        ? `data:image/jpeg;base64,${desktopScreenshotBuffer.toString("base64")}`
-        : undefined;
-      await desktopContext.close();
-      return { overflow, desktopScreenshot };
+        const desktopPage = await desktopContext.newPage();
+        await navigateWithFallback(desktopPage, normalizedUrl);
+        const overflow = await desktopPage
+          .evaluate(
+            () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
+          )
+          .catch(() => false);
+        const desktopScreenshotBuffer = await desktopPage
+          .screenshot({
+            type: "jpeg",
+            quality: 55,
+            fullPage: false,
+          })
+          .catch(() => null);
+        const desktopScreenshot = desktopScreenshotBuffer
+          ? `data:image/jpeg;base64,${desktopScreenshotBuffer.toString("base64")}`
+          : undefined;
+        return { overflow, desktopScreenshot };
+      } finally {
+        await desktopContext.close().catch(() => {});
+      }
     };
 
     // Step 1: Run mobile crawl, desktop check, and sitemap discovery in parallel
@@ -666,10 +672,10 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
     // Capture evidence screenshot of the offending sub-page if found
     let offendingPageScreenshot: AuditScreenshots["offendingPage"];
     if (firstOffendingPage) {
+      const evidenceContext = await browser.newContext({
+        viewport: { width: 1280, height: 800 },
+      });
       try {
-        const evidenceContext = await browser.newContext({
-          viewport: { width: 1280, height: 800 },
-        });
         await evidenceContext.route("**/*", (route) => {
           if (BLOCKED_RESOURCE_TYPES.has(route.request().resourceType())) {
             return route.abort();
@@ -687,9 +693,10 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
           reason: firstOffendingPage.reason,
           image: `data:image/jpeg;base64,${buf.toString("base64")}`,
         };
-        await evidenceContext.close();
       } catch {
         // Ignore screenshot capture error on unreachable sub-page
+      } finally {
+        await evidenceContext.close().catch(() => {});
       }
     }
 
@@ -719,6 +726,6 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
       },
     };
   } finally {
-    await browser.close();
+    await browser.close().catch(() => {});
   }
 }

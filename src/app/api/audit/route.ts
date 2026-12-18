@@ -5,7 +5,11 @@ import { validateAndNormalizeUrl } from "@/lib/audit/validateUrl";
 import { crawlSiteWithPlaywright } from "@/lib/audit/crawlSite";
 import { fetchPageSpeedInsights } from "@/lib/audit/pageSpeed";
 import { generateAiAuditSummary } from "@/lib/audit/geminiSummary";
-import { checkRateLimit } from "@/lib/rateLimit";
+import {
+  consumeTokenBucket,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 import type { AuditResponse } from "@/types/audit";
 
 export const maxDuration = 60;
@@ -25,12 +29,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const rl = checkRateLimit(`audit:${user.id}`, 6, 60_000);
+    const ip = getClientIp(req.headers);
+    const rl = consumeTokenBucket({
+      key: `audit:${user.id}:${ip}`,
+      capacity: 3,
+      refillTokensPerSecond: 1 / 20,
+    });
     if (!rl.allowed) {
-      return NextResponse.json(
-        { error: "Too many audit requests. Please wait a minute before scanning again." },
-        { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
-      );
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
     }
 
     const body = (await req.json().catch(() => null)) as { url?: unknown } | null;

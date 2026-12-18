@@ -1,9 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createAdminClient, getAdminAlertEmail, requireAdminApiAuth } from "@/lib/supabase/admin";
+import {
+  consumeTokenBucket,
+  getClientIp,
+  rateLimitExceededResponse,
+} from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req.headers);
+    const rl = consumeTokenBucket({
+      key: `admin:send-promo:${ip}`,
+      capacity: 15,
+      refillTokensPerSecond: 1,
+    });
+    if (!rl.allowed) {
+      return rateLimitExceededResponse(rl.retryAfterSeconds);
+    }
+
     const cronSecret = process.env.CRON_SECRET?.trim();
     const authHeader = req.headers.get("authorization");
     const hasCronAuth = Boolean(cronSecret && authHeader === `Bearer ${cronSecret}`);
