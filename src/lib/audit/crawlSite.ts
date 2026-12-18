@@ -204,6 +204,28 @@ export interface CrawlResult {
   screenshots: AuditScreenshots;
 }
 
+async function navigateWithFallback(
+  page: import("playwright").Page,
+  url: string
+): Promise<{ response: import("playwright").Response | null; timedOut: boolean }> {
+  try {
+    const response = await page.goto(url, {
+      waitUntil: "domcontentloaded",
+      timeout: 18000,
+    });
+    return { response, timedOut: false };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    const retryResponse = await page
+      .goto(url, { waitUntil: "commit", timeout: 8000 })
+      .catch(() => null);
+    return {
+      response: retryResponse,
+      timedOut: msg.toLowerCase().includes("timeout"),
+    };
+  }
+}
+
 export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<CrawlResult> {
   const browser = await chromium.launch({ headless: true });
   const consoleErrors: string[] = [];
@@ -246,12 +268,15 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
       });
 
       const startTime = Date.now();
-      const response = await mobilePage.goto(normalizedUrl, {
-        waitUntil: "domcontentloaded",
-        timeout: 8000,
-      });
+      const { response, timedOut } = await navigateWithFallback(mobilePage, normalizedUrl);
       const loadTimeMs = Date.now() - startTime;
       const httpStatus = response?.status() ?? 0;
+
+      if (timedOut) {
+        consoleErrors.push(
+          "HIGH: Homepage took over 18 seconds to load (timed out waiting for full DOM)."
+        );
+      }
 
       const mobileMetrics = await mobilePage.evaluate(() => {
         const scrollWidth = document.documentElement.scrollWidth;
@@ -339,14 +364,31 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
           duplicateBlocks,
           overlappingFixedCount,
         };
-      });
+      })
+      .catch(() => ({
+        scrollWidth: 390,
+        clientWidth: 390,
+        bodyText: "",
+        htmlSnippet: "",
+        title: "",
+        anchors: [] as { href: string | null }[],
+        brokenImgCount: 0,
+        placeholderImgCount: 0,
+        deadLinkCount: 0,
+        duplicateBlocks: [] as string[],
+        overlappingFixedCount: 0,
+      }));
 
-      const mobileScreenshotBuffer = await mobilePage.screenshot({
-        type: "jpeg",
-        quality: 55,
-        fullPage: false,
-      });
-      const mobileScreenshot = `data:image/jpeg;base64,${mobileScreenshotBuffer.toString("base64")}`;
+      const mobileScreenshotBuffer = await mobilePage
+        .screenshot({
+          type: "jpeg",
+          quality: 55,
+          fullPage: false,
+        })
+        .catch(() => null);
+      const mobileScreenshot = mobileScreenshotBuffer
+        ? `data:image/jpeg;base64,${mobileScreenshotBuffer.toString("base64")}`
+        : undefined;
 
       await mobileContext.close();
       return { httpStatus, loadTimeMs, mobileMetrics, mobileScreenshot };
@@ -355,6 +397,8 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
     const runDesktopCheck = async () => {
       const desktopContext = await browser.newContext({
         viewport: { width: 1280, height: 800 },
+        userAgent:
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
       });
       await desktopContext.route("**/*", (route) => {
         if (BLOCKED_RESOURCE_TYPES.has(route.request().resourceType())) {
@@ -364,19 +408,22 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
       });
 
       const desktopPage = await desktopContext.newPage();
-      await desktopPage.goto(normalizedUrl, {
-        waitUntil: "domcontentloaded",
-        timeout: 8000,
-      });
-      const overflow = await desktopPage.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
-      );
-      const desktopScreenshotBuffer = await desktopPage.screenshot({
-        type: "jpeg",
-        quality: 55,
-        fullPage: false,
-      });
-      const desktopScreenshot = `data:image/jpeg;base64,${desktopScreenshotBuffer.toString("base64")}`;
+      await navigateWithFallback(desktopPage, normalizedUrl);
+      const overflow = await desktopPage
+        .evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2
+        )
+        .catch(() => false);
+      const desktopScreenshotBuffer = await desktopPage
+        .screenshot({
+          type: "jpeg",
+          quality: 55,
+          fullPage: false,
+        })
+        .catch(() => null);
+      const desktopScreenshot = desktopScreenshotBuffer
+        ? `data:image/jpeg;base64,${desktopScreenshotBuffer.toString("base64")}`
+        : undefined;
       await desktopContext.close();
       return { overflow, desktopScreenshot };
     };

@@ -146,15 +146,33 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(responsePayload, { status: 200 });
   } catch (err) {
-    const message =
+    const rawMessage =
       err instanceof Error ? err.message : "Failed to complete website audit. Please try again.";
     const isValidationError =
-      message.includes("Please enter") ||
-      message.includes("cannot be audited") ||
-      message.includes("Could not resolve") ||
-      message.includes("Only http");
+      rawMessage.includes("Please enter") ||
+      rawMessage.includes("cannot be audited") ||
+      rawMessage.includes("Could not resolve") ||
+      rawMessage.includes("Only http");
+
+    let safeMessage = rawMessage;
+    if (!isValidationError) {
+      const lower = rawMessage.toLowerCase();
+      if (lower.includes("timeout") || lower.includes("call log")) {
+        safeMessage =
+          "The target website took too long to respond or blocked automated checks. Please verify the URL is online and try again.";
+      } else if (lower.includes("err_name_not_resolved") || lower.includes("enotfound")) {
+        safeMessage =
+          "Could not reach this website domain. Please check the URL spelling and DNS settings.";
+      } else if (lower.includes("err_connection_refused") || lower.includes("econnrefused")) {
+        safeMessage =
+          "The target server refused the connection. Please check if the website is currently online.";
+      } else {
+        safeMessage = "Failed to complete website audit. Please try again in a moment.";
+      }
+    }
+
     return NextResponse.json(
-      { error: message },
+      { error: safeMessage },
       { status: isValidationError ? 400 : 500 }
     );
   }
