@@ -34,7 +34,7 @@ export function Footer() {
                 Support Email: creatorbridge17@gmail.com
               </p>
             </div>
-            <div className="pt-2">
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <span style={{ display: "inline-block", textAlign: "center", fontFamily: "system-ui, sans-serif", lineHeight: 1 }}>
                 <a href="https://tools.launchllama.co/products/siteraksha" target="_blank" rel="noopener noreferrer" style={{ display: "block", lineHeight: 0 }}>
                   <img src="https://tools.launchllama.co/featured-badge.png?v=2" alt="Launch Llama Tools" width={200} height={52} style={{ display: "block", border: 0 }} />
@@ -43,6 +43,17 @@ export function Footer() {
                   Launch MCP
                 </a>
               </span>
+              <a href="https://www.codehype.ai/product/siteraksha?utm_source=codehype_badge" target="_blank" rel="noopener noreferrer">
+                <img
+                  src="https://www.codehype.ai/badges/siteraksha.svg?variant=find-us&v=20"
+                  alt="Featured on CodeHype"
+                  width={180}
+                  height={65}
+                  loading="lazy"
+                  decoding="async"
+                  style={{ display: "inline-block", border: 0, width: "100%", maxWidth: "180px", height: "auto", maxHeight: "65px" }}
+                />
+              </a>
             </div>
           </div>
 

@@ -227,7 +227,17 @@ async function navigateWithFallback(
 }
 
 export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<CrawlResult> {
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--disable-setuid-sandbox",
+      "--disable-dev-shm-usage",
+      "--disable-gpu",
+      "--single-process",
+      "--no-zygote",
+    ],
+  });
   const consoleErrors: string[] = [];
   const spamMatches: SpamMatchItem[] = [];
 
