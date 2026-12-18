@@ -8,7 +8,6 @@ import { downloadAuditPdf } from "@/lib/audit/pdfReport";
 import { createClient } from "@/lib/supabase/client";
 import { ScoreGauge } from "@/components/ScoreGauge";
 import { SeverityPill } from "@/components/SeverityPill";
-import { GlassOrbButton } from "@/components/GlassOrbButton";
 import { SpotlightCard } from "@/components/SpotlightCard";
 
 type ReportTab = "critical" | "speed" | "security";
@@ -99,6 +98,7 @@ function normalizeClientInput(raw: string): string | null {
 export function HeroAndSampleReport() {
   const router = useRouter();
   const [urlInput, setUrlInput] = useState("");
+  const [demoMenuOpen, setDemoMenuOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [upgradePrompt, setUpgradePrompt] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
@@ -272,57 +272,154 @@ export function HeroAndSampleReport() {
             owners who don&apos;t have a full-time tech team.
           </p>
 
-          {/* Command-Bar Style URL Scanner */}
+          {/* AI Command-Bar Style URL Scanner */}
           <div id="audit-box" className="mx-auto mt-10 max-w-2xl">
             <form
               onSubmit={handleAuditSubmit}
               noValidate
-              className="surface-card relative flex flex-col gap-2 overflow-hidden rounded-2xl p-2 transition-all duration-150 focus-within:border-[#059669] focus-within:ring-4 focus-within:ring-[#059669]/15 sm:flex-row sm:items-center"
+              className={`group relative overflow-hidden rounded-[24px] border bg-[#141519] text-left shadow-2xl transition-all duration-300 ${
+                isScanning
+                  ? "border-emerald-400/50 ring-4 ring-emerald-500/20"
+                  : "border-white/10 focus-within:border-emerald-400/40 focus-within:ring-4 focus-within:ring-emerald-500/15"
+              }`}
             >
-              <span className="scan-beam" aria-hidden="true" />
-              <div className="flex flex-1 items-center gap-3 px-3">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 18 18"
-                  fill="none"
-                  aria-hidden="true"
-                  className="shrink-0 text-secondary"
-                >
-                  <circle cx="9" cy="9" r="7" stroke="currentColor" strokeWidth="1.5" />
-                  <path
-                    d="M2.5 9H15.5M9 2C10.9 4.1 11.9 6.5 11.9 9C11.9 11.5 10.9 13.9 9 16C7.1 13.9 6.1 11.5 6.1 9C6.1 6.5 7.1 4.1 9 2Z"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                </svg>
+              {/* Bottom Ribbed Light-Wave Glow */}
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-x-0 bottom-0 h-16 transition-opacity duration-500 ${
+                  isScanning
+                    ? "opacity-95"
+                    : "opacity-45 group-focus-within:opacity-80"
+                }`}
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(90deg, rgba(16,185,129,0.22) 0px, rgba(16,185,129,0.22) 2px, transparent 2px, transparent 8px), radial-gradient(ellipse at 50% 100%, rgba(16,185,129,0.38) 0%, rgba(6,182,212,0.2) 45%, transparent 75%)",
+                  maskImage: "linear-gradient(to top, black 0%, transparent 100%)",
+                  WebkitMaskImage: "linear-gradient(to top, black 0%, transparent 100%)",
+                }}
+              />
+
+              {/* Top Input Area */}
+              <div className="relative z-10 px-5 pt-4 pb-2">
                 <label htmlFor="audit-url-input" className="sr-only">
                   Website URL
                 </label>
-                <input
-                  id="audit-url-input"
-                  type="text"
-                  inputMode="url"
-                  disabled={isScanning}
-                  value={urlInput}
-                  onChange={(e) => {
-                    setUrlInput(e.target.value);
-                    if (errorMsg) setErrorMsg(null);
-                  }}
-                  placeholder="Enter your website URL, e.g., youtube.com"
-                  className="w-full bg-transparent py-2.5 font-mono text-sm text-primary placeholder:font-sans placeholder:text-secondary/70 focus:outline-none disabled:opacity-60"
-                />
-                <kbd className="hidden sm:inline-flex shrink-0 items-center rounded border border-hairline bg-subtle px-2 py-0.5 font-mono text-[10px] font-medium text-secondary">
-                  Enter ↵
-                </kbd>
+                <div className="flex items-center gap-3">
+                  <input
+                    id="audit-url-input"
+                    type="text"
+                    inputMode="url"
+                    disabled={isScanning}
+                    value={urlInput}
+                    onChange={(e) => {
+                      setUrlInput(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    placeholder="Enter website URL to scan (e.g., https://myshop.in)..."
+                    className="w-full bg-transparent py-2 font-mono text-sm text-white placeholder:font-sans placeholder:text-zinc-400 focus:outline-none disabled:opacity-60 sm:text-base"
+                  />
+                  <kbd className="hidden sm:inline-flex shrink-0 items-center rounded-md border border-white/10 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-medium text-zinc-400">
+                    Enter ↵
+                  </kbd>
+                </div>
               </div>
-              <GlassOrbButton
-                type="submit"
-                disabled={isScanning}
-                className="shrink-0"
-              >
-                {isScanning ? "Scanning..." : "Run Free Audit"}
-              </GlassOrbButton>
+
+              {/* Bottom Action Bar */}
+              <div className="relative z-10 flex items-center justify-between px-4 pb-3.5 pt-2">
+                <div className="relative flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUrlInput("https://youtube.com");
+                      setDemoMenuOpen(false);
+                    }}
+                    title="Quick-fill sample URL"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDemoMenuOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+                  >
+                    <span>Quick Demo</span>
+                    <span className="text-[10px] text-zinc-400">⌄</span>
+                  </button>
+
+                  {demoMenuOpen && (
+                    <div className="absolute left-0 bottom-11 z-30 w-60 rounded-xl border border-white/10 bg-[#141519] p-1.5 shadow-2xl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUrlInput("https://youtube.com");
+                          setDemoMenuOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-mono text-xs text-zinc-200 hover:bg-white/10 cursor-pointer"
+                      >
+                        <span>https://youtube.com</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUrlInput("https://dropodropshipping.com");
+                          setDemoMenuOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left font-mono text-xs text-zinc-200 hover:bg-white/10 cursor-pointer"
+                      >
+                        <span>https://dropodropshipping.com</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isScanning}
+                  aria-label={isScanning ? "Scanning website" : "Run Free Audit"}
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-all duration-150 hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                >
+                  {isScanning ? (
+                    <svg
+                      className="h-4 w-4 animate-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                        stroke="currentColor"
+                        strokeOpacity="0.25"
+                        strokeWidth="2.5"
+                      />
+                      <path
+                        d="M21 12a9 9 0 0 0-9-9"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : (
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M8 12.5V3.5M8 3.5L4 7.5M8 3.5L12 7.5"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </form>
 
             {errorMsg && (
