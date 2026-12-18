@@ -22,6 +22,22 @@ const SPAM_KEYWORDS = [
   "gambling",
 ];
 
+const SUSPICIOUS_GAMBLING_PATTERNS = [
+  "slot-gacor",
+  "judi-online",
+  "bandar-togel",
+  "sbobet",
+  "bet365",
+  "1xbet",
+  "vavada",
+  "poker88",
+  "rummy-apk",
+  "aviator-game",
+  "teen-patti-real-cash",
+  "kasyno",
+  "казино",
+];
+
 const PRIORITY_PATH_PATTERNS = [
   "/category/",
   "/blog",
@@ -41,22 +57,107 @@ const LEAKED_ERROR_PHRASES = [
 
 const BLOCKED_RESOURCE_TYPES = new Set(["media", "font"]);
 
-function findSpamMatches(text: string, locationUrl: string): SpamMatchItem[] {
-  const matches: SpamMatchItem[] = [];
-
-  for (const keyword of SPAM_KEYWORDS) {
+function matchKeywordInText(text: string, keywords: string[]): string | null {
+  for (const keyword of keywords) {
     const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu");
-    const match = regex.exec(text);
-    if (match) {
-      const start = Math.max(0, match.index - 35);
-      const end = Math.min(text.length, match.index + keyword.length + 35);
-      const snippet = text
-        .slice(start, end)
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      matches.push({ keyword, location: locationUrl, snippet });
+    if (regex.test(text)) return keyword;
+  }
+  return null;
+}
+
+/**
+ * Flags outbound <a> links pointing to external gambling domains or containing suspicious gambling slugs.
+ */
+function findSpamInLinks(html: string, pageUrl: string, targetHost: string): SpamMatchItem[] {
+  const matches: SpamMatchItem[] = [];
+  const anchorRegex = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+
+  while ((m = anchorRegex.exec(html)) !== null) {
+    const href = m[1].trim();
+    const anchorText = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const lowerHref = href.toLowerCase();
+    const lowerAnchor = anchorText.toLowerCase();
+
+    // Check explicit suspicious gambling slug/domain patterns anywhere in href or anchor
+    const slugHit = SUSPICIOUS_GAMBLING_PATTERNS.find(
+      (pat) => lowerHref.includes(pat) || lowerAnchor.includes(pat)
+    );
+    if (slugHit) {
+      matches.push({
+        keyword: slugHit,
+        location: pageUrl,
+        snippet: `Suspicious link (${href.slice(0, 80)}): ${anchorText.slice(0, 60)}`,
+      });
+      continue;
+    }
+
+    // Check outbound external links for gambling keywords
+    if (/^https?:\/\//i.test(href)) {
+      try {
+        const linkHost = new URL(href).hostname.replace(/^www\./, "");
+        if (linkHost && linkHost !== targetHost) {
+          const kw = matchKeywordInText(`${href} ${anchorText}`, SPAM_KEYWORDS);
+          if (kw) {
+            matches.push({
+              keyword: kw,
+              location: pageUrl,
+              snippet: `Outbound link to ${linkHost}: ${anchorText.slice(0, 60)}`,
+            });
+          }
+        }
+      } catch {
+        // Ignore malformed href
+      }
+    }
+  }
+  return matches;
+}
+
+/**
+ * Flags hidden/cloaked DOM nodes (display:none, visibility:hidden, font-size:0, left:-9999px) containing gambling keywords.
+ */
+function findCloakedSpamInDom(html: string, pageUrl: string): SpamMatchItem[] {
+  const matches: SpamMatchItem[] = [];
+  const hiddenBlockRegex =
+    /<([a-z0-9]+)\b[^>]*style=["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|em|rem)?|left\s*:\s*-\d{3,}px)[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi;
+  let m: RegExpExecArray | null;
+
+  while ((m = hiddenBlockRegex.exec(html)) !== null) {
+    const innerText = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (!innerText) continue;
+    const kw = matchKeywordInText(innerText, [...SPAM_KEYWORDS, ...SUSPICIOUS_GAMBLING_PATTERNS]);
+    if (kw) {
+      matches.push({
+        keyword: kw,
+        location: pageUrl,
+        snippet: `Hidden/cloaked element: ${innerText.slice(0, 90)}`,
+      });
+    }
+  }
+  return matches;
+}
+
+/**
+ * Flags injected gambling/pharma URLs inside /sitemap.xml <loc> entries.
+ */
+function findSpamInSitemap(xml: string, sitemapUrl: string): SpamMatchItem[] {
+  const matches: SpamMatchItem[] = [];
+  const locRegex = /<loc>([\s\S]*?)<\/loc>/gi;
+  const sitemapKeywords = [...SPAM_KEYWORDS, ...SUSPICIOUS_GAMBLING_PATTERNS, "viagra", "cialis"];
+  let m: RegExpExecArray | null;
+
+  while ((m = locRegex.exec(xml)) !== null) {
+    const urlStr = m[1].trim();
+    const lower = urlStr.toLowerCase();
+    const hit = sitemapKeywords.find((kw) => lower.includes(kw));
+    if (hit) {
+      matches.push({
+        keyword: hit,
+        location: sitemapUrl,
+        snippet: `Injected sitemap URL: ${urlStr.slice(0, 110)}`,
+      });
     }
   }
   return matches;
@@ -211,13 +312,13 @@ async function navigateWithFallback(
   try {
     const response = await page.goto(url, {
       waitUntil: "domcontentloaded",
-      timeout: 18000,
+      timeout: 12000,
     });
     return { response, timedOut: false };
   } catch (err) {
     const msg = err instanceof Error ? err.message : "";
     const retryResponse = await page
-      .goto(url, { waitUntil: "commit", timeout: 8000 })
+      .goto(url, { waitUntil: "commit", timeout: 6000 })
       .catch(() => null);
     return {
       response: retryResponse,
@@ -226,18 +327,135 @@ async function navigateWithFallback(
   }
 }
 
+async function fetchSiteFallback(normalizedUrl: string): Promise<CrawlResult> {
+  const targetUrlObj = new URL(normalizedUrl);
+  const targetOrigin = targetUrlObj.origin;
+  const targetHost = targetUrlObj.hostname.replace(/^www\./, "");
+
+  const startTime = Date.now();
+  const homePage = await fetchPageWithTimeout(normalizedUrl, 10000);
+  const loadTimeMs = Date.now() - startTime;
+  const httpStatus = homePage.status === "error" ? 0 : homePage.status;
+
+  const html = homePage.html || "";
+  const visibleText = stripTags(html);
+  const brokenImages: BrokenImageFinding[] = [];
+  const emptyPages: EmptyPageFinding[] = [];
+  const deadNavLinks: DeadNavLinksFinding[] = [];
+  const leakedErrors: LeakedErrorFinding[] = [];
+  const contentQuality: ContentQualityFinding[] = [];
+  const spamMatches: SpamMatchItem[] = [];
+
+  if (httpStatus === 200) {
+    const mainText = extractMainBodyTextFromHtml(html);
+    if (mainText.length < 120) {
+      emptyPages.push({ url: normalizedUrl, textLength: mainText.length });
+    }
+  }
+
+  const leaked = detectLeakedErrorsAndShortcodes(visibleText);
+  if (leaked.length > 0) leakedErrors.push({ pageUrl: normalizedUrl, matches: leaked });
+
+  const duplicates = detectDuplicateBlocksFromHtml(html);
+  const outdated = detectOutdatedYears(visibleText);
+  if (duplicates.length > 0 || outdated.length > 0) {
+    contentQuality.push({ pageUrl: normalizedUrl, duplicateBlocks: duplicates, outdatedYears: outdated });
+  }
+
+  spamMatches.push(
+    ...findSpamInLinks(html, normalizedUrl, targetHost),
+    ...findCloakedSpamInDom(html, normalizedUrl)
+  );
+
+  const sitemapXml = await fetchTextIfReachable(`${targetOrigin}/sitemap.xml`);
+  if (sitemapXml) {
+    spamMatches.push(...findSpamInSitemap(sitemapXml, `${targetOrigin}/sitemap.xml`));
+  }
+
+  // Extract up to 10 internal links and check them in parallel (6s timeout)
+  const linkSet = new Set<string>();
+  const hrefRegex = /href=["']([^"']+)["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = hrefRegex.exec(html)) !== null && linkSet.size < 10) {
+    const href = m[1].trim();
+    if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) continue;
+    try {
+      const resolved = new URL(href, normalizedUrl);
+      if (resolved.hostname.replace(/^www\./, "") === targetHost && resolved.toString() !== normalizedUrl) {
+        resolved.hash = "";
+        linkSet.add(resolved.toString());
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  const candidateLinks = Array.from(linkSet).slice(0, 10);
+  const brokenLinks: BrokenLinkItem[] = [];
+  await Promise.allSettled(
+    candidateLinks.map(async (linkUrl) => {
+      try {
+        let res = await fetch(linkUrl, {
+          method: "HEAD",
+          redirect: "follow",
+          signal: AbortSignal.timeout(6000),
+        });
+        if (res.status === 405 || res.status === 403) {
+          res = await fetch(linkUrl, {
+            method: "GET",
+            redirect: "follow",
+            signal: AbortSignal.timeout(6000),
+          });
+        }
+        if (res.status >= 400) {
+          brokenLinks.push({ url: linkUrl, status: res.status, source: "html-fallback" });
+        }
+      } catch {
+        brokenLinks.push({ url: linkUrl, status: "error", source: "html-fallback" });
+      }
+    })
+  );
+
+  return {
+    httpStatus,
+    loadTimeMs,
+    mobileOverflow: false,
+    mobileScrollWidth: 390,
+    mobileClientWidth: 390,
+    desktopOverflow: false,
+    consoleErrors: [],
+    checkedLinksCount: candidateLinks.length,
+    brokenLinks,
+    spamMatches,
+    granularFindings: {
+      brokenImages,
+      emptyPages,
+      deadNavLinks,
+      leakedErrors,
+      contentQuality,
+      overlappingFixedElements: 0,
+    },
+    screenshots: {},
+  };
+}
+
 export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<CrawlResult> {
-  const browser = await chromium.launch({
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-gpu",
-      "--single-process",
-      "--no-zygote",
-    ],
-  });
+  let browser: import("playwright").Browser | null = null;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--single-process",
+        "--no-zygote",
+      ],
+    });
+  } catch {
+    return fetchSiteFallback(normalizedUrl);
+  }
   const consoleErrors: string[] = [];
   const spamMatches: SpamMatchItem[] = [];
 
@@ -496,10 +714,10 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
       }
     }
 
-    // Scan homepage title + body + HTML for spam
+    // Scan homepage outbound links & cloaked DOM nodes for spam (never flag plain UI copy)
     spamMatches.push(
-      ...findSpamMatches(`${mobileMetrics.title} ${mobileMetrics.bodyText}`, normalizedUrl),
-      ...findSpamMatches(mobileMetrics.htmlSnippet, normalizedUrl)
+      ...findSpamInLinks(mobileMetrics.htmlSnippet, normalizedUrl, targetHost),
+      ...findCloakedSpamInDom(mobileMetrics.htmlSnippet, normalizedUrl)
     );
 
     // Collect candidate internal URLs from homepage nav/footer + sitemaps
@@ -536,7 +754,7 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
     const nestedSitemapUrls: string[] = [];
     for (const xml of [sitemapXml, sitemapIndexXml, postSitemapXml, categorySitemapXml]) {
       if (!xml) continue;
-      spamMatches.push(...findSpamMatches(xml, `${targetOrigin}/sitemap.xml`));
+      spamMatches.push(...findSpamInSitemap(xml, `${targetOrigin}/sitemap.xml`));
       const locs = extractLocUrls(xml, targetHost);
       for (const loc of locs) {
         if (loc.endsWith(".xml")) {
@@ -553,7 +771,7 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
       );
       childSitemaps.forEach((xml, idx) => {
         if (!xml) return;
-        spamMatches.push(...findSpamMatches(xml, nestedSitemapUrls[idx]));
+        spamMatches.push(...findSpamInSitemap(xml, nestedSitemapUrls[idx]));
         for (const loc of extractLocUrls(xml, targetHost)) {
           if (!loc.endsWith(".xml")) candidateSet.add(loc);
         }
@@ -582,7 +800,7 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
 
     for (const res of subPageResults) {
       if (res.status !== "fulfilled") continue;
-      const { url: subUrl, status, html, title } = res.value;
+      const { url: subUrl, status, html } = res.value;
 
       const wasLinkedOrInSitemap =
         mobileMetrics.anchors.some((a) => {
@@ -656,8 +874,11 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
           });
         }
 
-        // Spam scan
-        const subSpam = findSpamMatches(`${title}\n${html}`, subUrl);
+        // Context-aware spam scan on sub-page
+        const subSpam = [
+          ...findSpamInLinks(html, subUrl, targetHost),
+          ...findCloakedSpamInDom(html, subUrl),
+        ];
         if (subSpam.length > 0) {
           spamMatches.push(...subSpam);
           firstOffendingPage = {
@@ -735,7 +956,11 @@ export async function crawlSiteWithPlaywright(normalizedUrl: string): Promise<Cr
         offendingPage: offendingPageScreenshot,
       },
     };
+  } catch {
+    return fetchSiteFallback(normalizedUrl);
   } finally {
-    await browser.close().catch(() => {});
+    if (browser) {
+      await browser.close().catch(() => {});
+    }
   }
 }
