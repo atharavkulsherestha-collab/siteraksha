@@ -166,9 +166,18 @@ export function PricingSection3({ onUpgradeClick }: PricingSection3Props) {
                 className="flex"
               >
                 <Card
+                  style={
+                    isPopular
+                      ? {
+                          backgroundColor: "#0B0B0F",
+                          color: "#FFFFFF",
+                          borderColor: "#0B0B0F",
+                        }
+                      : undefined
+                  }
                   className={`flex w-full flex-col justify-between transition-all duration-200 ${
                     isPopular
-                      ? "border-[#0B0B0F] bg-[#0B0B0F] text-white shadow-[0_24px_60px_rgba(11,11,15,0.22)] lg:-my-2"
+                      ? "border-2 !border-[#0B0B0F] !bg-[#0B0B0F] !text-[#FFFFFF] shadow-2xl lg:-my-2"
                       : "border-[#E4E4E7] bg-white text-[#0B0B0F] hover:border-[#1B48E8]/40"
                   }`}
                 >
@@ -196,16 +205,16 @@ export function PricingSection3({ onUpgradeClick }: PricingSection3Props) {
 
                     <p
                       className={`mt-2.5 min-h-[42px] text-sm leading-relaxed ${
-                        isPopular ? "text-zinc-300" : "text-[#52525B]"
+                        isPopular ? "text-[#E5E7EB]" : "text-[#52525B]"
                       }`}
                     >
                       {plan.subtitle}
                     </p>
 
-                    <div className="mt-6 flex items-baseline gap-2 border-b border-current/10 pb-6">
+                    <div className="mt-6 flex items-baseline gap-2 border-b border-current/15 pb-6">
                       <span
                         className={`font-serif-display text-4xl font-light tracking-tight sm:text-5xl ${
-                          isPopular ? "text-white" : "text-[#0B0B0F]"
+                          isPopular ? "text-[#FFFFFF]" : "text-[#0B0B0F]"
                         }`}
                       >
                         ₹
@@ -216,7 +225,7 @@ export function PricingSection3({ onUpgradeClick }: PricingSection3Props) {
                       </span>
                       <span
                         className={`font-mono text-xs ${
-                          isPopular ? "text-zinc-400" : "text-[#71717A]"
+                          isPopular ? "text-[#E5E7EB]" : "text-[#71717A]"
                         }`}
                       >
                         {displayPeriod}
@@ -231,7 +240,7 @@ export function PricingSection3({ onUpgradeClick }: PricingSection3Props) {
 
                     <p
                       className={`mt-5 text-xs font-semibold uppercase tracking-wider ${
-                        isPopular ? "text-zinc-300" : "text-[#0B0B0F]"
+                        isPopular ? "text-[#FFFFFF]" : "text-[#0B0B0F]"
                       }`}
                     >
                       {plan.includesTitle}
@@ -251,7 +260,7 @@ export function PricingSection3({ onUpgradeClick }: PricingSection3Props) {
                             aria-hidden="true"
                           />
                           <span
-                            className={isPopular ? "text-zinc-200" : "text-[#3F3F46]"}
+                            className={isPopular ? "text-[#E5E7EB]" : "text-[#3F3F46]"}
                           >
                             {feature}
                           </span>
