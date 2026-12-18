@@ -285,6 +285,7 @@ export function AdminDashboardClient({
                 <th className="px-4 py-3.5">Monitored Domain</th>
                 <th className="px-4 py-3.5">Plan Status</th>
                 <th className="px-4 py-3.5">UPI UTR</th>
+                <th className="px-4 py-3.5">Promo</th>
                 <th className="px-4 py-3.5">Trials</th>
                 <th className="px-4 py-3.5 text-right">Actions</th>
               </tr>
@@ -292,7 +293,7 @@ export function AdminDashboardClient({
             <tbody className="divide-y divide-[#E4E4E7] dark:divide-white/[0.08]">
               {users.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-sm text-secondary">
+                  <td colSpan={7} className="px-4 py-6 text-center text-sm text-secondary">
                     No user profiles found.
                   </td>
                 </tr>
@@ -320,6 +321,15 @@ export function AdminDashboardClient({
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-secondary">
                       {u.utr_reference || "-"}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">
+                      {u.promo_code ? (
+                        <span className="inline-block rounded-full border border-[#059669]/30 bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-semibold text-[#065F46] dark:bg-[#059669]/15 dark:text-[#6EE7B7]">
+                          {u.promo_code} (₹119)
+                        </span>
+                      ) : (
+                        <span className="text-secondary">-</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-primary">
                       {u.free_trials_used} / 2

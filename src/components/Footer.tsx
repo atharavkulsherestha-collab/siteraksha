@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { SiteRakshaLogo } from "./Navbar";
 
@@ -32,6 +33,16 @@ export function Footer() {
               <p className="font-mono text-[11px]">
                 Support Email: creatorbridge17@gmail.com
               </p>
+            </div>
+            <div className="pt-2">
+              <span style={{ display: "inline-block", textAlign: "center", fontFamily: "system-ui, sans-serif", lineHeight: 1 }}>
+                <a href="https://tools.launchllama.co/products/siteraksha" target="_blank" rel="noopener noreferrer" style={{ display: "block", lineHeight: 0 }}>
+                  <img src="https://tools.launchllama.co/featured-badge.png?v=2" alt="Launch Llama Tools" width={200} height={52} style={{ display: "block", border: 0 }} />
+                </a>
+                <a href="https://mcpshelf.co/?utm_source=badge&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ display: "block", marginTop: "-2px", paddingTop: 0, fontSize: "7px", fontWeight: 600, color: "#888", textDecoration: "none", lineHeight: 1, letterSpacing: "0.02em" }}>
+                  Launch MCP
+                </a>
+              </span>
             </div>
           </div>
 

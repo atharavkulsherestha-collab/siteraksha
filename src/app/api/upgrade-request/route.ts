@@ -38,8 +38,24 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => null)) as {
       websiteUrl?: unknown;
       paymentReference?: unknown;
+      promoCode?: unknown;
       isDemo?: unknown;
     } | null;
+
+    const rawPromo =
+      typeof body?.promoCode === "string" ? body.promoCode.trim().toUpperCase() : "";
+    let validPromo: "RAKSHA20" | "LAUNCH20" | null = null;
+    if (rawPromo) {
+      if (rawPromo === "RAKSHA20" || rawPromo === "LAUNCH20") {
+        validPromo = rawPromo;
+      } else {
+        return NextResponse.json(
+          { error: "Invalid promo code. Supported codes: RAKSHA20 or LAUNCH20." },
+          { status: 400 }
+        );
+      }
+    }
+    const payableAmount = validPromo ? 119 : 149;
 
     const isDemo = body?.isDemo === true;
     if (isDemo && process.env.NODE_ENV === "production") {
@@ -109,14 +125,27 @@ export async function POST(req: NextRequest) {
     }
 
     // Real UPI UTR submission -> pending_verification + notify founder
-    const { error: pendingError } = await adminClient
+    let { error: pendingError } = await adminClient
       .from("profiles")
       .update({
         plan_status: "pending_verification",
         utr_reference: paymentRef,
         monitored_domain: domain,
+        promo_code: validPromo,
       })
       .eq("id", user.id);
+
+    if (pendingError && pendingError.message.toLowerCase().includes("promo_code")) {
+      const retry = await adminClient
+        .from("profiles")
+        .update({
+          plan_status: "pending_verification",
+          utr_reference: paymentRef,
+          monitored_domain: domain,
+        })
+        .eq("id", user.id);
+      pendingError = retry.error;
+    }
 
     if (pendingError) {
       return NextResponse.json(
@@ -136,10 +165,12 @@ export async function POST(req: NextRequest) {
           to: [adminAlertEmail],
           subject: `[PAYMENT APPROVAL] Weekly Shield UTR from ${user.email} (${domain})`,
           text: [
-            "A user submitted a UPI UTR for Weekly Shield (₹149 / 2 months).",
+            `A user submitted a UPI UTR for Weekly Shield (Payable: ₹${payableAmount} / 2 months).`,
             "",
             `User Email: ${user.email}`,
             `Monitored Domain: ${domain}`,
+            `Promo Code Applied: ${validPromo || "None"}`,
+            `Payable Amount: ₹${payableAmount}`,
             `UPI Reference / UTR: ${paymentRef}`,
             "",
             `Approve in Admin Dashboard: ${origin}/admin`,
@@ -150,7 +181,7 @@ export async function POST(req: NextRequest) {
       }
     } else {
       console.info(
-        `[SiteRaksha Payment Alert Fallback] To: ${adminAlertEmail} | User: ${user.email} | Domain: ${domain} | UTR: ${paymentRef}`
+        `[SiteRaksha Payment Alert Fallback] To: ${adminAlertEmail} | User: ${user.email} | Domain: ${domain} | Promo: ${validPromo || "None"} | Amount: ₹${payableAmount} | UTR: ${paymentRef}`
       );
     }
 
@@ -161,6 +192,8 @@ export async function POST(req: NextRequest) {
         plan_status: "pending_verification",
         monitoredDomain: domain,
         paymentReference: paymentRef,
+        promoCode: validPromo,
+        payableAmount,
       },
       { status: 200 }
     );

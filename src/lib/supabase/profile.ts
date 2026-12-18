@@ -10,6 +10,7 @@ export interface UserProfile {
   plan_status: "free_trial" | "pending_verification" | "active_shield";
   plan_expires_at: string | null;
   utr_reference: string | null;
+  promo_code?: string | null;
   monitored_domain: string | null;
   weekly_email_alerts: boolean;
   marketing_opt_in: boolean;

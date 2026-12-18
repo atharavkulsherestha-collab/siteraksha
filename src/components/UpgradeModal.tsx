@@ -18,11 +18,38 @@ export function UpgradeModal({
   const router = useRouter();
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<"RAKSHA20" | "LAUNCH20" | null>(null);
+  const [promoError, setPromoError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   if (!open) return null;
+
+  const payableAmount = appliedPromo ? 119 : 149;
+
+  const handleApplyPromo = () => {
+    setPromoError(null);
+    const code = promoInput.trim().toUpperCase();
+    if (!code) {
+      setPromoError("Please enter a promo code.");
+      return;
+    }
+    if (code === "RAKSHA20" || code === "LAUNCH20") {
+      setAppliedPromo(code);
+      setPromoInput(code);
+      return;
+    }
+    setAppliedPromo(null);
+    setPromoError("Invalid promo code. Try RAKSHA20 or LAUNCH20 for 20% OFF.");
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoInput("");
+    setPromoError(null);
+  };
 
   const submitUpgrade = async (isDemo: boolean) => {
     setErrorMsg(null);
@@ -57,6 +84,7 @@ export function UpgradeModal({
         body: JSON.stringify({
           websiteUrl: trimmedUrl || "youtube.com",
           paymentReference: paymentReference.trim(),
+          promoCode: appliedPromo ?? "",
           isDemo,
         }),
       });
@@ -111,7 +139,15 @@ export function UpgradeModal({
               Upgrade to Weekly Shield
             </h2>
             <p className="mt-0.5 text-xs text-[#52525B]">
-              ₹149 for first 2 months, auto-renews at ₹299/month thereafter.
+              {appliedPromo ? (
+                <>
+                  <span className="line-through text-[#71717A]">₹149</span>{" "}
+                  <strong className="text-[#059669]">₹119</strong> for first 2 months (20% OFF),
+                  auto-renews at ₹299/month thereafter.
+                </>
+              ) : (
+                <>₹149 for first 2 months, auto-renews at ₹299/month thereafter.</>
+              )}
             </p>
           </div>
           <button
@@ -123,6 +159,54 @@ export function UpgradeModal({
           </button>
         </div>
 
+        {/* Promo Code Box */}
+        <div className="mt-4 rounded-xl border border-[#E4E4E7] bg-[#FDFCFB] p-3.5">
+          <label htmlFor="upgrade-promo-code" className="block text-xs font-semibold text-[#18181B]">
+            Have a promo code?
+          </label>
+          <div className="mt-1.5 flex items-center gap-2">
+            <input
+              id="upgrade-promo-code"
+              type="text"
+              value={promoInput}
+              disabled={Boolean(appliedPromo)}
+              onChange={(e) => {
+                setPromoInput(e.target.value.toUpperCase());
+                if (promoError) setPromoError(null);
+              }}
+              placeholder="Enter RAKSHA20 or LAUNCH20"
+              className="flex-1 rounded-lg border border-[#E4E4E7] bg-[#F8F7F4] px-3 py-2 font-mono text-xs uppercase text-[#18181B] placeholder:normal-case placeholder:font-sans placeholder:text-[#71717A] focus:border-[#059669] focus:outline-none disabled:opacity-70"
+            />
+            {appliedPromo ? (
+              <button
+                type="button"
+                onClick={handleRemovePromo}
+                className="rounded-lg border border-[#E4E4E7] bg-[#F8F7F4] px-3 py-2 text-xs font-semibold text-[#52525B] hover:text-[#18181B] cursor-pointer"
+              >
+                Remove
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleApplyPromo}
+                className="rounded-lg bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#27272A] cursor-pointer"
+              >
+                Apply
+              </button>
+            )}
+          </div>
+          {appliedPromo && (
+            <p className="mt-2 inline-block rounded-full border border-[#059669]/30 bg-[#ECFDF5] px-3 py-1 text-[11px] font-semibold text-[#065F46]">
+              Code {appliedPromo} applied: 20% OFF! Payable amount: ₹119
+            </p>
+          )}
+          {promoError && (
+            <p className="mt-1.5 text-[11px] font-medium text-[#DC2626]" role="alert">
+              {promoError}
+            </p>
+          )}
+        </div>
+
         {/* UPI Payment Instructions Box */}
         <div className="mt-4 rounded-xl border border-[#E4E4E7] bg-[#F8F7F4] p-4">
           <div className="flex items-start justify-between gap-3">
@@ -131,8 +215,8 @@ export function UpgradeModal({
                 UPI Payment Instructions
               </p>
               <p className="mt-1 text-xs text-[#52525B]">
-                Pay <strong className="font-mono text-[#18181B]">₹149</strong> via UPI or request
-                payment instructions at:
+                Pay <strong className="font-mono text-[#18181B]">₹{payableAmount}</strong> via UPI or
+                request payment instructions at:
               </p>
               <p className="mt-1.5 font-mono text-sm font-bold text-[#18181B]">
                 creatorbridge17@gmail.com (SiteRaksha)
@@ -142,10 +226,10 @@ export function UpgradeModal({
               </p>
             </div>
             <div
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FDFCFB] font-mono text-[10px] font-bold text-[#18181B]"
+              className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg border border-[#E4E4E7] bg-[#FDFCFB] font-mono text-[10px] font-bold text-[#18181B]"
               aria-hidden="true"
             >
-              UPI ₹149
+              UPI ₹{payableAmount}
             </div>
           </div>
         </div>
